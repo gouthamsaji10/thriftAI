@@ -1,0 +1,74 @@
+{"text": "Why does this throw a KeyError?\n```python\nd = {}\nprint(d['x'])\n```", "expected": "coding"}
+{"text": "Write a SQL query that returns the top 5 customers by total order value last month.", "expected": "coding"}
+{"text": "Refactor this React component to use hooks instead of a class component.", "expected": "coding"}
+{"text": "My Node.js server crashes with 'EADDRINUSE: address already in use'. How do I fix it?", "expected": "coding"}
+{"text": "Write a bash script that backs up /var/www to S3 every night.", "expected": "coding"}
+{"text": "Can you review this pull request diff and point out any bugs? + if (user = null) return;", "expected": "coding"}
+{"text": "Implement binary search in Go and explain its time complexity.", "expected": "coding"}
+{"text": "Write a regex that matches Australian phone numbers like 0412 345 678.", "expected": "coding"}
+{"text": "A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost? Explain your reasoning.", "expected": "reasoning"}
+{"text": "Prove that the square root of 2 is irrational.", "expected": "reasoning"}
+{"text": "If I roll two dice, what's the probability the sum is at least 9?", "expected": "reasoning"}
+{"text": "Three friends split a bill: Ana pays twice what Ben pays and Ben pays $5 more than Cal. The total is $95. How much did each pay? Work it out step by step.", "expected": "reasoning"}
+{"text": "Solve for x: 3x^2 - 12x + 9 = 0", "expected": "reasoning"}
+{"text": "Plan the order of tasks for moving house in 6 weeks given these constraints: the lease ends on the 30th, movers only work weekends, and the internet needs 10 days to connect.", "expected": "reasoning"}
+{"text": "Analyse our churn data summary below and tell me the likely root causes and what to do about them. Churn rose from 3% to 5.5% after the price change...", "expected": "analysis"}
+{"text": "Compare PostgreSQL and MongoDB for a multi-tenant SaaS app. Give the trade-offs and a recommendation.", "expected": "analysis"}
+{"text": "Evaluate whether we should expand into the New Zealand market next year, considering competition, costs and risks.", "expected": "analysis"}
+{"text": "Do a SWOT analysis of a small coffee roastery that wants to sell online.", "expected": "analysis"}
+{"text": "Assess the implications of the new EU AI Act for a startup building hiring software.", "expected": "analysis"}
+{"text": "Here are three vendor proposals. Which one offers the best value over 3 years, and why? Vendor A: $20k setup, $2k/month ...", "expected": "analysis"}
+{"text": "TL;DR this please: <long article about interest rate changes and their effect on housing markets ...>", "expected": "summarization"}
+{"text": "Give me the key takeaways from this meeting transcript: Sarah: let's push the launch to March. Tom: marketing needs two more weeks...", "expected": "summarization"}
+{"text": "Summarize the following customer complaint email in two sentences.", "expected": "summarization"}
+{"text": "Can you condense this 10-page policy into a one-paragraph overview for new staff?", "expected": "summarization"}
+{"text": "Recap this Slack thread for someone who missed it: [40 messages about the outage]", "expected": "summarization"}
+{"text": "What are the main points of this research paper abstract? We propose a novel method for ...", "expected": "summarization"}
+{"text": "Write a friendly LinkedIn post announcing that we just hired our 50th employee.", "expected": "writing"}
+{"text": "Rewrite this paragraph to sound more professional: hey guys the thing is broken again sorry", "expected": "writing"}
+{"text": "Draft a cover letter for a junior data analyst role at a bank.", "expected": "writing"}
+{"text": "Proofread this and fix the grammar: Their going to the meeting tomorow and they has the slides.", "expected": "writing"}
+{"text": "Write a short product description for a bamboo toothbrush, playful tone.", "expected": "writing"}
+{"text": "Compose a polite reminder email to a client whose invoice is 30 days overdue.", "expected": "writing"}
+{"text": "Hi! How's it going?", "expected": "chat"}
+{"text": "Thanks, that was really helpful!", "expected": "chat"}
+{"text": "I'm feeling a bit overwhelmed with work this week. Any tips?", "expected": "chat"}
+{"text": "Hello, can you help me with something?", "expected": "chat"}
+{"text": "Tell me something interesting about octopuses.", "expected": "chat"}
+{"text": "Good morning! What should I have for breakfast today?", "expected": "chat"}
+{"text": "Search the web for the latest news about the Reserve Bank of Australia's rate decision.", "expected": "web-research"}
+{"text": "Look up the current price of a Tesla Model 3 in Australia.", "expected": "web-research"}
+{"text": "Find me online sources comparing the best project management tools in 2026.", "expected": "web-research"}
+{"text": "Browse https://example.com/pricing and tell me what the enterprise plan includes.", "expected": "web-research"}
+{"text": "What's today's weather in Melbourne? Check online.", "expected": "web-research"}
+{"text": "Find articles about recent data breaches in the healthcare sector.", "expected": "web-research"}
+{"text": "Extract the name, email and phone number from this signature: John Lee | Sales | john@acme.com | +61 400 111 222", "expected": "extraction"}
+{"text": "Pull out all the dates and amounts from this bank statement text into a table.", "expected": "extraction"}
+{"text": "Parse this resume and return the candidate's skills, years of experience and last employer as JSON.", "expected": "extraction"}
+{"text": "From this receipt, get the store name, total and GST: WOOLWORTHS ... TOTAL $54.20 GST $4.93", "expected": "extraction"}
+{"text": "List all the company names mentioned in this news article.", "expected": "extraction"}
+{"text": "Convert this messy address list into CSV with columns street, suburb, state, postcode.", "expected": "extraction"}
+{"text": "Is this email spam? 'Congratulations! You've won a $1000 gift card, click here'", "expected": "classification"}
+{"text": "Classify each of these support tickets as billing, technical or account: 1) can't log in 2) charged twice 3) app crashes", "expected": "classification"}
+{"text": "What's the sentiment of this tweet: 'Waited 2 hours on hold. Never again.'", "expected": "classification"}
+{"text": "Label this product review with one of: shipping, quality, price, other. 'Arrived broken.'", "expected": "classification"}
+{"text": "Categorise these expenses into travel, meals, software or other: Uber $23, Figma $15, lunch $18", "expected": "classification"}
+{"text": "Triage this bug report by priority (P1-P4): checkout button does nothing for all users", "expected": "classification"}
+{"text": "Translate 'Where is the train station?' into Japanese.", "expected": "translation"}
+{"text": "How do you say 'thank you for your patience' in Spanish?", "expected": "translation"}
+{"text": "Can you put this paragraph into German for our Berlin office: We are closed on public holidays.", "expected": "translation"}
+{"text": "Translate this customer message from French to English: Je n'ai pas reçu ma commande.", "expected": "translation"}
+{"text": "Translate our app's welcome screen text into Hindi and Malayalam: 'Welcome back! Let's get started.'", "expected": "translation"}
+{"text": "What does 'mañana por la mañana' mean in English?", "expected": "translation"}
+{"text": "What is the capital of Canada?", "expected": "short-qa"}
+{"text": "Who wrote Pride and Prejudice?", "expected": "short-qa"}
+{"text": "What does API stand for?", "expected": "short-qa"}
+{"text": "When did the first iPhone come out?", "expected": "short-qa"}
+{"text": "Define 'inflation' in one sentence.", "expected": "short-qa"}
+{"text": "How many days are there in a leap year?", "expected": "short-qa"}
+{"text": "Draw a flowchart of our customer onboarding process using mermaid syntax.", "expected": "new"}
+{"text": "Design an automated workflow: when a new lead fills the form, add them to the CRM, send a welcome email, and notify sales in Slack.", "expected": "new"}
+{"text": "Create a 7-day meal plan for a vegetarian marathon runner.", "expected": "new"}
+{"text": "Generate 10 multiple-choice quiz questions about the French Revolution for year 9 students.", "expected": "new"}
+{"text": "Turn these notes into a slide deck outline with 8 slides and speaker notes.", "expected": "new"}
+{"text": "Write test cases (not code) for the password reset feature: list scenarios and expected results.", "expected": "new"}

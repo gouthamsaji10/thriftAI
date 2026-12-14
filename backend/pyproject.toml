@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "thrift-ai"
+version = "0.1.0"
+description = "Thrift AI: an LLM cost proxy that tracks Anthropic API spend and (soon) routes each task to the best-value model."
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168,<1",
+    "uvicorn[standard]>=0.57",
+    "httpx>=0.29,<1",
+    "sqlalchemy[asyncio]>=2.1,<2.2",
+    "asyncpg>=0.32",
+    "aiosqlite>=0.22",
+    "alembic>=1.20",
+    "pydantic-settings>=2.16",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9", "pytest-asyncio>=1.5"]
+
+[tool.setuptools.packages.find]
+include = ["thrift_ai*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

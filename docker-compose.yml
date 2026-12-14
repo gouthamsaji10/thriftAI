@@ -1,0 +1,47 @@
+# Thrift AI, step 1: Postgres + mock Anthropic + the proxy.
+# Start everything with:  docker compose up --build
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: thrift
+      POSTGRES_PASSWORD: thrift
+      POSTGRES_DB: thrift
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U thrift -d thrift"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  mock-anthropic:
+    build: ./backend
+    command: uvicorn thrift_ai.mock_anthropic.app:app --host 0.0.0.0 --port 8001
+    environment:
+      THRIFT_MOCK_STREAM_DELAY_MS: "30"
+    ports:
+      - "8001:8001"
+
+  proxy:
+    build: ./backend
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      THRIFT_DATABASE_URL: postgresql+asyncpg://thrift:thrift@db:5432/thrift
+      # Uses the mock unless .env sets THRIFT_ANTHROPIC_BASE_URL=https://api.anthropic.com
+      THRIFT_ANTHROPIC_BASE_URL: ${THRIFT_ANTHROPIC_BASE_URL:-http://mock-anthropic:8001}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      mock-anthropic:
+        condition: service_started
+
+volumes:
+  pgdata:
