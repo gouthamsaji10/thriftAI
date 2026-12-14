@@ -9,6 +9,7 @@ from fastapi import FastAPI
 
 from thrift_ai.config import Settings, get_settings
 from thrift_ai.db import Database
+from thrift_ai.fx import FxRates
 from thrift_ai.proxy import admin, forward, reports
 from thrift_ai.routing.router import Router, seed_builtin_task_types
 
@@ -38,6 +39,7 @@ def create_app(
         ),
     )
     app.state.router = Router(app.state.db, app.state.http, settings)
+    app.state.fx = FxRates(app.state.http, settings)
     app.include_router(forward.router)
     app.include_router(reports.router)
     app.include_router(admin.router)

@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+/* Thrift AI synthwave theme: deep purple surfaces, hot-pink accent. */
+:root {
+  color-scheme: dark;
+  --bg: #170a2e;
+  --surface: #241044;
+  --surface-2: #2f1757;
+  --surface-3: #3a1f6a;
+  --border: #3d2170;
+  --text: #f6eeff;
+  --text-2: #b9a3dc;
+  --text-3: #8a72b3;
+  --accent: #ff2db4;
+  --accent-2: #a13bff;
+  --good: #2fd18a;
+  --warn: #ffb238;
+  --bad: #ff5a6e;
+
+  /* Chart series, fixed per entity (validated for the dark surface). */
+  --series-1: #ff2db4; /* Opus, actual spend */
+  --series-2: #1b9fd0; /* Sonnet, spend without routing */
+  --series-3: #d4860f; /* Haiku */
+  --series-4: #9784f0; /* other models */
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--border);
+  --color-ink: var(--text);
+  --color-ink-2: var(--text-2);
+  --color-ink-3: var(--text-3);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.glow-gradient {
+  background: linear-gradient(135deg, #ff2db4 0%, #c42bd9 55%, #7b3dff 100%);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: rgba(255, 45, 180, 0.35);
+}

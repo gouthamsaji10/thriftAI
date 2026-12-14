@@ -1,4 +1,4 @@
-# Thrift AI, step 1: Postgres + mock Anthropic + the proxy.
+# Thrift AI: Postgres + mock Anthropic + the proxy + the dashboard.
 # Start everything with:  docker compose up --build
 
 services:
@@ -42,6 +42,22 @@ services:
         condition: service_healthy
       mock-anthropic:
         condition: service_started
+
+  dashboard:
+    build: ./dashboard
+    environment:
+      THRIFT_API_URL: http://proxy:8000
+      # Read from .env, like the proxy's, so the two always match. It's also the login password
+      # unless THRIFT_DASHBOARD_PASSWORD is set.
+      THRIFT_ADMIN_TOKEN: ${THRIFT_ADMIN_TOKEN:-change-me}
+      THRIFT_DASHBOARD_PASSWORD: ${THRIFT_DASHBOARD_PASSWORD:-}
+      THRIFT_SESSION_SECRET: ${THRIFT_SESSION_SECRET:-}
+      # The dashboard is served over plain http on localhost.
+      THRIFT_INSECURE_COOKIES: "true"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - proxy
 
 volumes:
   pgdata:

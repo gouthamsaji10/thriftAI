@@ -6,14 +6,14 @@ kind of task each request is, sends it to the best-value Claude model for that t
 passes the answer back, and records what it cost, what it would have cost, and who it
 was for.
 
-**Where we are: step 2 of 4 (task detection and routing).**
+**Where we are: step 3 of 4 (CTO dashboard and live feed).**
 
 | Step | What | Status |
 |---|---|---|
 | 1 | Proxy, mock Anthropic API, usage and cost logging | ✅ Done |
 | 2 | Task detection and automatic routing to the best-value model | ✅ Done |
-| 3 | CTO dashboard and live routing feed | Next |
-| 4 | Budgets and alerts | |
+| 3 | CTO dashboard and live routing feed | ✅ Done |
+| 4 | Budgets and alerts | Next |
 
 ## What step 1 does
 
@@ -28,8 +28,30 @@ was for.
   pricing, fast mode, US-only inference and web search fees.
 - **Mock Anthropic** (`localhost:8001`): a fake Anthropic API so you can build and test
   without spending anything.
-- **Reports**: `GET /api/usage/summary` and `GET /api/requests`. The dashboard in step 3
-  will be built on these.
+- **Reports**: `GET /api/usage/summary` and `GET /api/requests`. The dashboard is built on these.
+
+## The dashboard (step 3)
+
+Open http://localhost:3000 and log in with your `THRIFT_ADMIN_TOKEN` (or
+`THRIFT_DASHBOARD_PASSWORD` if you set one). Money is shown in AUD with USD in brackets,
+using the European Central Bank's daily rate (a fixed A$1.50 per US$1 if it can't be fetched).
+
+- **Overview**: spend, money saved by routing, requests, the router's own cost, a daily
+  chart of actual spend against spend without Thrift AI, spend by model and task type,
+  and recent highlights. Pick 7, 30 or 90 days.
+- **Breakdown**: spend by project, team, user, feature, model, task type or API key,
+  as bars and a full table.
+- **Live feed**: every request as it happens, with the task found, the model picked, the
+  model the app asked for, tokens and cost. Errors, retries on a bigger model, tag
+  mismatches, locked models and costly requests are highlighted. Router updates (new task
+  types, lock and key changes) show alongside. Pause it to read without it moving.
+- **Routing**: change which model each task type goes to, rename task types (new ones the
+  router found are marked), and lock a project to one model. Before a lock takes effect
+  you see the warning and what the last 30 days would have cost on that model.
+- **API keys**: create a key for a project and team (the full key is shown once, with a
+  copy button) and revoke keys.
+
+The dashboard's own settings are in [dashboard/README.md](dashboard/README.md).
 
 ## How routing works (step 2)
 
@@ -89,7 +111,8 @@ cp .env.example .env          # then open .env and change THRIFT_ADMIN_TOKEN
 docker compose up --build
 ```
 
-In a second terminal, create a key for an app:
+Then open http://localhost:3000 for the dashboard. To create a key for an app, use the
+dashboard's **API keys** page, or in a second terminal:
 
 ```bash
 docker compose exec proxy python -m thrift_ai.cli create-key \
@@ -166,6 +189,8 @@ message, like `Hmm, can you help? [mock:judge:new:Diagram creation:medium]`.
 
 ## See the spend
 
+The dashboard shows all of this. The same numbers are available from the API:
+
 ```bash
 curl -H "authorization: Bearer YOUR_ADMIN_TOKEN" \
   "http://localhost:8000/api/usage/summary?group_by=project"
@@ -176,7 +201,9 @@ Add `since=2026-12-01T00:00:00Z` and/or `until=...` to pick a date range.
 Each group shows `cost_usd` (what was spent, Haiku checks included), `baseline_cost_usd`
 (what the apps' own model choices would have cost) and `savings_usd`.
 `/api/requests?limit=50` lists the latest requests with their routing decisions, and
-`/api/events` lists new task types, lock changes and retries (the live feed for step 3).
+`/api/events` lists new task types, lock changes and retries. `/api/usage/timeseries`
+gives spend per hour or day, `/api/live` streams new requests and events (server-sent
+events), `/api/keys` manages keys and `/api/fx` gives the USD to AUD rate.
 
 ## Change routing settings
 
@@ -230,16 +257,18 @@ cd backend && source .venv/bin/activate
 pytest
 ```
 
+For the dashboard: `cd dashboard && npm run lint && npm run build`.
+
 ## Project layout
 
 ```
-docker-compose.yml          Postgres + mock + proxy
+docker-compose.yml          Postgres + mock + proxy + dashboard
 .env.example                settings template
 backend/
   thrift_ai/
     proxy/forward.py        routes each request, passes it to Anthropic, streams answers back
-    proxy/reports.py        /api/usage/summary and /api/requests
-    proxy/admin.py          task types, project locks, event feed
+    proxy/reports.py        spend summary, requests, spend over time, live feed
+    proxy/admin.py          task types, project locks, event feed, keys, exchange rate
     routing/catalog.py      the three models and the built-in task types
     routing/detector.py     fast rules and feature-tag matching
     routing/judge.py        the Haiku check
@@ -256,4 +285,10 @@ backend/
   migrations/               database schema changes (Alembic)
   evals/                    the routing test set
   tests/                    automated tests
+dashboard/                  the CTO dashboard (Next.js)
+  src/app/(app)/            the pages: overview, breakdown, live, routing, keys
+  src/app/login/            the login page
+  src/app/api/              login, logout, and the pass-through to the proxy's /api
+  src/components/           charts, money display (AUD + USD), layout
+  src/proxy.ts              sends anyone not logged in to the login page
 ```

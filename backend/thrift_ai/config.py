@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     # Retry once on the next bigger model when a cheaper model's answer clearly failed.
     escalation_enabled: bool = True
 
+    # Showing costs in Australian dollars. The live rate is fetched daily; this fixed rate
+    # is only used when the live one can't be fetched (or fx_live is false).
+    fx_live: bool = True
+    usd_to_aud: float = 1.50
+
     # Long Claude answers can take minutes, so the read timeout is generous.
     upstream_timeout_seconds: float = 600.0
     upstream_connect_timeout_seconds: float = 10.0

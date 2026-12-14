@@ -9,7 +9,8 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 
-from thrift_ai.models import RouterEvent, TaskType
+from thrift_ai.keys import create_key, revoke_key
+from thrift_ai.models import ApiKey, RouterEvent, TaskType
 from thrift_ai.proxy.auth import is_admin
 from thrift_ai.routing import admin_ops
 
@@ -77,6 +78,25 @@ async def get_lock(project: str, request: Request) -> dict:
         return _lock_json(await admin_ops.get_lock(session, project))
 
 
+@router.get("/projects/{project}/lock/estimate")
+async def lock_estimate(project: str, request: Request, model: str = Query(...)) -> dict:
+    """What the last 30 days of this project would have cost on one model, before locking it."""
+    _require_admin(request)
+    try:
+        admin_ops.validate_model(model)
+    except admin_ops.SettingsError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    async with request.app.state.db.sessionmaker() as session:
+        now, locked = await admin_ops.estimate_lock_impact(session, project, model)
+    return {
+        "project": project,
+        "model": model,
+        "warning": admin_ops.LOCK_WARNING.format(model=admin_ops.short_name(model)),
+        "estimated_30d_cost_now_usd": _money(now),
+        "estimated_30d_cost_locked_usd": _money(locked),
+    }
+
+
 class LockUpdate(BaseModel):
     enabled: bool
     model: str | None = None
@@ -107,3 +127,71 @@ async def list_events(request: Request, limit: int = Query(50, ge=1, le=500), af
             for e in rows
         ]
     }
+
+
+# ----- API keys --------------------------------------------------------------
+
+
+def _key_json(k: ApiKey) -> dict:
+    return {
+        "id": k.id, "name": k.name, "prefix": k.key_prefix, "project": k.project, "team": k.team,
+        "created_at": k.created_at.isoformat() if k.created_at else None,
+        "revoked_at": k.revoked_at.isoformat() if k.revoked_at else None,
+        "active": k.revoked_at is None,
+    }
+
+
+@router.get("/keys")
+async def list_keys(request: Request) -> dict:
+    _require_admin(request)
+    async with request.app.state.db.sessionmaker() as session:
+        rows = (await session.execute(select(ApiKey).order_by(ApiKey.id.desc()))).scalars().all()
+    return {"keys": [_key_json(k) for k in rows]}
+
+
+class NewKey(BaseModel):
+    name: str
+    project: str
+    team: str
+
+
+@router.post("/keys", status_code=201)
+async def new_key(body: NewKey, request: Request) -> dict:
+    """Creates a key. The full key is in this response only; it can't be shown again."""
+    _require_admin(request)
+    fields = {k: v.strip() for k, v in body.model_dump().items()}
+    missing = [k for k, v in fields.items() if not v]
+    if missing:
+        raise HTTPException(status_code=400, detail=f"Please fill in: {', '.join(missing)}.")
+    if any(len(v) > 200 for v in fields.values()):
+        raise HTTPException(status_code=400, detail="Names must be 200 characters or fewer.")
+    async with request.app.state.db.sessionmaker() as session:
+        row, raw_key = await create_key(session, **fields)
+        session.add(RouterEvent(kind="key_created", project=row.project,
+                                message=f"API key '{row.name}' created for {row.project} ({row.team})",
+                                details={"key_id": row.id}))
+        await session.commit()
+        return {**_key_json(row), "key": raw_key}
+
+
+@router.post("/keys/{key_id}/revoke")
+async def revoke(key_id: int, request: Request) -> dict:
+    _require_admin(request)
+    async with request.app.state.db.sessionmaker() as session:
+        if not await revoke_key(session, key_id):
+            raise HTTPException(status_code=404, detail="No active key with that id.")
+        row = await session.get(ApiKey, key_id)
+        session.add(RouterEvent(kind="key_revoked", project=row.project,
+                                message=f"API key '{row.name}' revoked", details={"key_id": key_id}))
+        await session.commit()
+        return _key_json(row)
+
+
+# ----- currency --------------------------------------------------------------
+
+
+@router.get("/fx")
+async def fx_rate(request: Request) -> dict:
+    _require_admin(request)
+    rate = await request.app.state.fx.get()
+    return {"usd_to_aud": f"{rate.usd_to_aud}", "as_of": rate.as_of, "source": rate.source}
