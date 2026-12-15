@@ -146,3 +146,73 @@ export type LockEstimate = {
   estimated_30d_cost_now_usd: string;
   estimated_30d_cost_locked_usd: string;
 };
+
+// ----- budgets and alerts ---------------------------------------------------
+
+export type BudgetAction = "warn" | "downgrade" | "block";
+
+export type Budget = {
+  id: number;
+  scope: "team" | "project";
+  target: string;
+  period: "monthly";
+  limit_aud: string;
+  thresholds: number[];
+  action: BudgetAction;
+  emails: string[];
+  slack_channels: string[];
+  teams_channels: string[];
+  enabled: boolean;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  status: {
+    period_start: string;
+    resets_on: string;
+    spend_usd: string;
+    spend_aud: string;
+    percent: number;
+    over: boolean;
+    action_active: boolean;
+  };
+};
+
+export type BudgetActionInfo = {
+  value: BudgetAction;
+  label: string;
+  summary: string;
+  recommended: boolean;
+  warning: string | null;
+};
+
+export type BudgetOptions = {
+  scopes: ("team" | "project")[];
+  periods: "monthly"[];
+  thresholds: number[];
+  default_thresholds: number[];
+  actions: BudgetActionInfo[];
+  default_action: BudgetAction;
+  teams: string[];
+  projects: string[];
+  timezone: string;
+  default_emails: string[];
+  channels: {
+    email: { resend: boolean; from: string; test_inbox: boolean };
+    slack: string[];
+    teams: string[];
+  };
+};
+
+export type BudgetAlert = {
+  id: number;
+  budget_id: number;
+  scope: "team" | "project";
+  target: string;
+  threshold: number;
+  period_start: string;
+  spend_aud: string;
+  limit_aud: string;
+  deliveries: Record<string, string>;
+  created_at: string | null;
+};

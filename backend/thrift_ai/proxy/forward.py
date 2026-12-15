@@ -17,7 +17,7 @@ from thrift_ai.proxy.auth import authenticate_app
 from thrift_ai.proxy.errors import anthropic_error
 from thrift_ai.proxy.recorder import Attribution, RoutingInfo, record_event, record_request
 from thrift_ai.routing import compat
-from thrift_ai.routing.catalog import next_tier
+from thrift_ai.routing.catalog import HAIKU, next_tier
 from thrift_ai.routing.router import RoutingDecision, short_name
 from thrift_ai.usage import ResponseSummary, StreamTracker, Usage, summarize_json_response
 
@@ -144,7 +144,26 @@ async def create_message(request: Request) -> Response:
     url = f"{state.settings.anthropic_base_url.rstrip('/')}/v1/messages"
     started = time.monotonic()
 
-    decision = await state.router.decide(payload, project=api_key.project, tag=feature)
+    # A used-up budget can block the request or move it to the cheapest model.
+    enforcement = await state.budgets.enforcement(team=api_key.team, project=api_key.project)
+    if enforcement is not None and enforcement.action == "block":
+        await record_request(
+            state.db, request_id=request_id, attribution=attribution, requested_model=requested_model,
+            sent_model=requested_model, is_stream=is_stream, status_code=403, latency_ms=_elapsed_ms(started),
+            summary=ResponseSummary(Usage(), error_type="budget_blocked"),
+            routing=RoutingInfo(method="budget", reason=f"Blocked: {enforcement.budget.label} is over its monthly budget"),
+        )
+        # 403 rather than 429, so SDKs don't keep retrying a request that can't succeed.
+        response = anthropic_error(403, "permission_error", enforcement.message)
+        response.headers[REQUEST_ID_HEADER] = request_id
+        response.headers["x-thrift-budget"] = "blocked"
+        return response
+
+    decision = await state.router.decide(
+        payload, project=api_key.project, tag=feature,
+        budget_model=HAIKU if enforcement is not None else None,
+        budget_reason=enforcement.message if enforcement is not None else "",
+    )
 
     # Thrift's own Haiku check is logged separately as router overhead.
     if decision.judge_call is not None:

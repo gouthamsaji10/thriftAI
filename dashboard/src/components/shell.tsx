@@ -9,6 +9,7 @@ const NAV = [
   { href: "/breakdown", label: "Breakdown", icon: "▤" },
   { href: "/live", label: "Live feed", icon: "◉" },
   { href: "/routing", label: "Routing", icon: "⇄" },
+  { href: "/budgets", label: "Budgets & alerts", icon: "◔" },
   { href: "/keys", label: "API keys", icon: "⚿" },
 ];
 

@@ -151,13 +151,13 @@ export default function LivePage() {
         <div className="space-y-6">
           <Card title="Router updates">
             {events.length === 0 ? (
-              <Empty>New task types, model changes and key changes show up here.</Empty>
+              <Empty>New task types, model changes, key changes and budget alerts show up here.</Empty>
             ) : (
               <ul className="space-y-3">
                 {events.slice(0, 12).map((e) => (
                   <li key={e.id} className="rounded-xl border border-line/70 bg-surface-2 px-3 py-2">
                     <div className="flex items-center justify-between gap-2">
-                      <Pill tone={e.kind === "new_task_type" ? "accent" : e.kind === "escalation" ? "warn" : "neutral"}>{eventLabel(e.kind)}</Pill>
+                      <Pill tone={e.kind === "new_task_type" ? "accent" : e.kind === "escalation" || e.kind === "budget_alert" ? "warn" : "neutral"}>{eventLabel(e.kind)}</Pill>
                       <span className="text-[11px] text-ink-3">{timeAgo(e.created_at)}</span>
                     </div>
                     <p className="mt-1.5 text-xs text-ink">{e.message}</p>
@@ -264,6 +264,8 @@ function eventLabel(kind: string): string {
       escalation: "Retried",
       key_created: "Key created",
       key_revoked: "Key revoked",
+      budget_alert: "Budget alert",
+      budget_changed: "Budget changed",
     }[kind] ?? kind.replace(/_/g, " ")
   );
 }

@@ -6,14 +6,14 @@ kind of task each request is, sends it to the best-value Claude model for that t
 passes the answer back, and records what it cost, what it would have cost, and who it
 was for.
 
-**Where we are: step 3 of 4 (CTO dashboard and live feed).**
+**Where we are: all 4 planned steps are built. Next: testing with a real Anthropic key.**
 
 | Step | What | Status |
 |---|---|---|
 | 1 | Proxy, mock Anthropic API, usage and cost logging | ✅ Done |
 | 2 | Task detection and automatic routing to the best-value model | ✅ Done |
 | 3 | CTO dashboard and live routing feed | ✅ Done |
-| 4 | Budgets and alerts | Next |
+| 4 | Budgets and alerts | ✅ Done |
 
 ## What step 1 does
 
@@ -52,6 +52,45 @@ using the European Central Bank's daily rate (a fixed A$1.50 per US$1 if it can'
   copy button) and revoke keys.
 
 The dashboard's own settings are in [dashboard/README.md](dashboard/README.md).
+
+## Budgets and alerts (step 4)
+
+Open **Budgets & alerts** in the dashboard.
+
+- **A budget** is a monthly limit in AUD for one team or one project (names as on the API
+  keys). Months start at midnight on the 1st, Melbourne time (`THRIFT_BUDGET_TIMEZONE`).
+  Spend counts everything the team or project spent this month, including the router's
+  own Haiku checks, converted from USD at today's rate.
+- **Alert points**: pick any of 50, 60, 70, 75, 80, 90 and 100% (80% and 100% by default).
+  Each point alerts once a month. If spend jumps past several points at once, only the
+  highest is sent.
+- **When the limit is used up**:
+  - *Warn only* (default, recommended): alerts are sent and nothing else changes.
+  - *Switch to cheaper models* (not recommended): every request goes to Haiku until the month
+    ends. Answer quality drops for hard work, retries on a bigger model are off, and it
+    overrides project locks. Requests only a bigger model can handle stay on their model.
+  - *Block requests* (not recommended): requests are refused with a `403 permission_error`
+    until the month ends or the limit is raised. Every app on that budget stops working.
+  - The dashboard shows these warnings and asks you to confirm before saving either one.
+  - When a team budget and a project budget both apply, the strictest one wins.
+  - Spend is re-checked every few seconds, so a few requests can get through just as a
+    limit is reached.
+- **Who hears about it**: each budget has its own email addresses, Slack channels and
+  Teams channels. **Send Alert** sends a status update to all of them, which also checks they work. Alerts also appear in the live
+  feed, and under **Alerts sent** with a result for each channel.
+- **Secrets stay in `.env`**: the Resend API key and the Slack/Teams webhook links are
+  never stored in the database or shown in the dashboard. The dashboard only sees the
+  channel names. See `.env.example`.
+- **Trying it without real accounts**: Docker Compose runs a test inbox (Mailpit,
+  http://localhost:8025) that gets a copy of every email, and a pretend Slack/Teams
+  (http://localhost:8002) behind the `demo-slack` and `demo-teams` channels.
+- **Roles**: there is one shared login today, and it acts as the CTO. Every budget records
+  who changed it, and all permission checks go through `backend/thrift_ai/access.py`,
+  which already describes CTO, manager (own teams only) and employee (view only) roles for
+  when separate logins are added.
+
+API: `GET/POST /api/budgets`, `PATCH/DELETE /api/budgets/{id}`,
+`POST /api/budgets/{id}/test`, `GET /api/budgets/options`, `GET /api/budget-alerts`.
 
 ## How routing works (step 2)
 
@@ -111,7 +150,8 @@ cp .env.example .env          # then open .env and change THRIFT_ADMIN_TOKEN
 docker compose up --build
 ```
 
-Then open http://localhost:3000 for the dashboard. To create a key for an app, use the
+Then open http://localhost:3000 for the dashboard (http://localhost:8025 is the test
+inbox for email alerts, and http://localhost:8002 the pretend Slack/Teams). To create a key for an app, use the
 dashboard's **API keys** page, or in a second terminal:
 
 ```bash
@@ -262,13 +302,19 @@ For the dashboard: `cd dashboard && npm run lint && npm run build`.
 ## Project layout
 
 ```
-docker-compose.yml          Postgres + mock + proxy + dashboard
+docker-compose.yml          Postgres + mock + proxy + dashboard + test inbox + pretend Slack/Teams
 .env.example                settings template
 backend/
   thrift_ai/
     proxy/forward.py        routes each request, passes it to Anthropic, streams answers back
     proxy/reports.py        spend summary, requests, spend over time, live feed
     proxy/admin.py          task types, project locks, event feed, keys, exchange rate
+    proxy/budgets_api.py    budget settings, test alerts, alert history
+    budgets/rules.py        alert points, actions and their warnings, budget months
+    budgets/engine.py       spend per budget, switch-to-Haiku/block, sending alerts once
+    budgets/notify.py       email (Resend + test inbox), Slack and Teams messages
+    access.py               who is making a change (CTO today; managers/employees later)
+    mock_webhooks/app.py    the pretend Slack and Teams
     routing/catalog.py      the three models and the built-in task types
     routing/detector.py     fast rules and feature-tag matching
     routing/judge.py        the Haiku check
@@ -286,7 +332,7 @@ backend/
   evals/                    the routing test set
   tests/                    automated tests
 dashboard/                  the CTO dashboard (Next.js)
-  src/app/(app)/            the pages: overview, breakdown, live, routing, keys
+  src/app/(app)/            the pages: overview, breakdown, live, routing, budgets, keys
   src/app/login/            the login page
   src/app/api/              login, logout, and the pass-through to the proxy's /api
   src/components/           charts, money display (AUD + USD), layout

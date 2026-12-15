@@ -1,9 +1,9 @@
 """Database tables."""
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, false
+from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, false, true
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -142,3 +142,58 @@ class RouterEvent(Base):
     project: Mapped[str | None] = mapped_column(String(200), index=True)
     message: Mapped[str] = mapped_column(Text)
     details: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class Budget(Base):
+    """A monthly spending limit for one team or one project.
+
+    The limit is set in Australian dollars. Spend is stored in US dollars (what Anthropic
+    bills) and converted at the current rate when the two are compared.
+    """
+
+    __tablename__ = "budgets"
+    __table_args__ = (UniqueConstraint("scope", "target", "period", name="uq_budget_scope_target_period"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    # "team" or "project"
+    scope: Mapped[str] = mapped_column(String(20))
+    # The team or project name, exactly as on its API keys.
+    target: Mapped[str] = mapped_column(String(200), index=True)
+    # Only "monthly" for now; the column leaves room for other periods later.
+    period: Mapped[str] = mapped_column(String(20), default="monthly", server_default="monthly")
+    limit_aud: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    # Percentages of the limit that send an alert, e.g. [80, 100].
+    thresholds: Mapped[list[int]] = mapped_column(JSON, default=list)
+    # What happens once the limit is reached: "warn" (default), "downgrade" or "block".
+    action: Mapped[str] = mapped_column(String(20), default="warn", server_default="warn")
+    # Who hears about it: email addresses, and named Slack/Teams channels from the settings.
+    emails: Mapped[list[str]] = mapped_column(JSON, default=list)
+    slack_channels: Mapped[list[str]] = mapped_column(JSON, default=list)
+    teams_channels: Mapped[list[str]] = mapped_column(JSON, default=list)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    # Who made and last changed it. Always the dashboard admin today; the names make room
+    # for CTO, manager and employee logins later.
+    created_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    updated_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class BudgetAlert(Base):
+    """One alert that was sent. The unique key makes each threshold alert once a month."""
+
+    __tablename__ = "budget_alerts"
+    __table_args__ = (
+        UniqueConstraint("budget_id", "period_start", "threshold", name="uq_budget_alert_once"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    budget_id: Mapped[int] = mapped_column(ForeignKey("budgets.id", ondelete="CASCADE"), index=True)
+    # First day of the budget month (local time zone) this alert belongs to.
+    period_start: Mapped[date] = mapped_column(Date)
+    threshold: Mapped[int] = mapped_column(Integer)
+    spend_aud: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    limit_aud: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    # Delivery result per channel, e.g. {"email:resend": "sent", "slack:eng": "error: 404"}.
+    deliveries: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)

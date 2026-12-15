@@ -1,6 +1,7 @@
 """Decides which model each request goes to.
 
 Order of decisions:
+0. A used-up budget set to "switch to cheaper models" -> Haiku (beats everything below)
 1. Routing switched off           -> the model the app asked for
 2. Project lock on                -> the locked model, always
 3. Follow-up turn in a conversation -> the model the conversation is already on
@@ -185,8 +186,14 @@ class Router:
 
     # ----- the decision -----------------------------------------------------
 
-    async def decide(self, payload: dict[str, Any], *, project: str | None, tag: str | None) -> RoutingDecision:
+    async def decide(
+        self, payload: dict[str, Any], *, project: str | None, tag: str | None,
+        budget_model: str | None = None, budget_reason: str = "",
+    ) -> RoutingDecision:
         requested = payload.get("model") if isinstance(payload.get("model"), str) else None
+
+        if budget_model:
+            return self._apply_budget(payload, requested, budget_model, budget_reason)
 
         if not self.settings.routing_enabled:
             return RoutingDecision(requested or "", payload, None, "off", "Routing is switched off", routed=False)
@@ -229,6 +236,21 @@ class Router:
             # The company chose this model explicitly, so send it there regardless.
             out, notes = {**payload, "model": locked}, []
         return RoutingDecision(locked, out, None, "lock", reason, routed=False, notes=notes)
+
+    def _apply_budget(self, payload: dict[str, Any], requested: str | None, model: str, reason: str) -> RoutingDecision:
+        """Over budget: send to the cheap model. routed=False, so no retry on a bigger model."""
+        if requested == model:
+            return RoutingDecision(model, payload, None, "budget", f"{reason} (already on {short_name(model)})", routed=False)
+        try:
+            adapted = compat.adapt(payload, model)
+        except compat.Incompatible as exc:
+            return RoutingDecision(
+                requested or model, payload, None, "budget",
+                f"{reason}, but kept {short_name(requested)} because {exc}", routed=False,
+            )
+        return RoutingDecision(
+            model, adapted.payload, None, "budget", f"{reason} → {short_name(model)}", routed=False, notes=adapted.notes,
+        )
 
     def _continue_conversation(
         self, payload: dict[str, Any], requested: str | None, route: ConversationRoute,

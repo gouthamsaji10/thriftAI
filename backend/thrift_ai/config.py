@@ -36,6 +36,27 @@ class Settings(BaseSettings):
     fx_live: bool = True
     usd_to_aud: float = 1.50
 
+    # ----- Budgets and alerts ------------------------------------------------
+    # Budget months start at midnight on the 1st in this time zone.
+    budget_timezone: str = "Australia/Melbourne"
+    # How often budgets are checked for alerts, in seconds.
+    budget_check_seconds: float = 30.0
+    # Email alerts through Resend (https://resend.com). Without a domain of your own, Resend
+    # only delivers from bot@resend.dev to the address you signed up with.
+    resend_api_key: str = Field(default="", repr=False)
+    alert_email_from: str = "Thrift AI <bot@resend.dev>"
+    # A local test inbox (Mailpit in Docker Compose) that also receives every email alert.
+    smtp_host: str = ""
+    smtp_port: int = 1025
+    # Filled in as the recipient of new budgets in the dashboard; comma separated.
+    alert_default_emails: str = ""
+    # Where alert messages link to.
+    dashboard_url: str = "http://localhost:3000"
+    # Slack and Teams webhook links, each with a short name: "name=https://...,name2=https://..."
+    # They are secrets, so they live here and never in the database or the dashboard.
+    slack_webhooks: str = Field(default="", repr=False)
+    teams_webhooks: str = Field(default="", repr=False)
+
     # Long Claude answers can take minutes, so the read timeout is generous.
     upstream_timeout_seconds: float = 600.0
     upstream_connect_timeout_seconds: float = 10.0

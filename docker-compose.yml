@@ -1,4 +1,5 @@
-# Thrift AI: Postgres + mock Anthropic + the proxy + the dashboard.
+# Thrift AI: Postgres + mock Anthropic + the proxy + the dashboard,
+# plus a test inbox (Mailpit) and a pretend Slack/Teams for trying alerts.
 # Start everything with:  docker compose up --build
 
 services:
@@ -26,6 +27,19 @@ services:
     ports:
       - "8001:8001"
 
+  # Pretend Slack and Teams: open http://localhost:8002 to see alerts sent to demo channels.
+  mock-webhooks:
+    build: ./backend
+    command: uvicorn thrift_ai.mock_webhooks.app:app --host 0.0.0.0 --port 8002
+    ports:
+      - "8002:8002"
+
+  # Test inbox: every email alert also lands here. Open http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+
   proxy:
     build: ./backend
     env_file:
@@ -35,12 +49,22 @@ services:
       THRIFT_DATABASE_URL: postgresql+asyncpg://thrift:thrift@db:5432/thrift
       # Uses the mock unless .env sets THRIFT_ANTHROPIC_BASE_URL=https://api.anthropic.com
       THRIFT_ANTHROPIC_BASE_URL: ${THRIFT_ANTHROPIC_BASE_URL:-http://mock-anthropic:8001}
+      # Alerts: a copy of every email goes to the Mailpit test inbox. Slack and Teams use the
+      # pretend channels unless .env sets real webhook links.
+      THRIFT_SMTP_HOST: mailpit
+      THRIFT_SMTP_PORT: "1025"
+      THRIFT_SLACK_WEBHOOKS: ${THRIFT_SLACK_WEBHOOKS:-demo-slack=http://mock-webhooks:8002/slack/demo-slack}
+      THRIFT_TEAMS_WEBHOOKS: ${THRIFT_TEAMS_WEBHOOKS:-demo-teams=http://mock-webhooks:8002/teams/demo-teams}
     ports:
       - "8000:8000"
     depends_on:
       db:
         condition: service_healthy
       mock-anthropic:
+        condition: service_started
+      mock-webhooks:
+        condition: service_started
+      mailpit:
         condition: service_started
 
   dashboard:

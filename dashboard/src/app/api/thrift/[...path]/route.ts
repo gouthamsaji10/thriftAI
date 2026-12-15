@@ -3,7 +3,7 @@
 // keeps the live feed (server-sent events) working.
 import type { NextRequest } from "next/server";
 
-const ALLOWED_PREFIXES = ["usage/", "requests", "task-types", "projects/", "events", "live", "keys", "fx"];
+const ALLOWED_PREFIXES = ["usage/", "requests", "task-types", "projects/", "events", "live", "keys", "fx", "budgets", "budget-alerts"];
 
 async function forward(request: NextRequest, ctx: RouteContext<"/api/thrift/[...path]">) {
   const { path } = await ctx.params;
@@ -44,3 +44,4 @@ export const GET = forward;
 export const PUT = forward;
 export const PATCH = forward;
 export const POST = forward;
+export const DELETE = forward;
